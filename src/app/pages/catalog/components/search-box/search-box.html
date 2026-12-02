@@ -1,0 +1,11 @@
+<label class="search">
+  <span class="icon" aria-hidden="true">search</span>
+  <span class="visually-hidden">Search products</span>
+  <input
+    class="input"
+    type="search"
+    placeholder="Search products"
+    [value]="query()"
+    (input)="onInput($event)"
+  />
+</label>

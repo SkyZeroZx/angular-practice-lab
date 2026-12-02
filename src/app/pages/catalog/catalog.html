@@ -1,0 +1,43 @@
+<section class="hero">
+  <h1>Desk gear for <span class="gradient-text">developers</span></h1>
+  <p>Keyboards, headphones and lamps picked for long coding sessions.</p>
+</section>
+
+<div class="filters">
+  <app-search-box [(query)]="query" />
+
+  <div class="pill-row" role="group" aria-label="Filter by category">
+    <button
+      type="button"
+      class="pill"
+      [attr.aria-pressed]="category() === null"
+      (click)="category.set(null)"
+    >
+      All
+    </button>
+    @for (item of categories; track item) {
+      <button
+        type="button"
+        class="pill"
+        [attr.aria-pressed]="category() === item"
+        (click)="category.set(item)"
+      >
+        {{ item | titlecase }}
+      </button>
+    }
+  </div>
+</div>
+
+<h2 class="visually-hidden">Products</h2>
+<p class="results">{{ visibleProducts().length }} of {{ products().length }} products</p>
+
+<div class="grid">
+  @for (product of visibleProducts(); track product.id) {
+    <app-product-card [product]="product" (added)="added.emit($event)" />
+  } @empty {
+    <div class="empty">
+      <span class="icon" aria-hidden="true">search_off</span>
+      <p>No products match your filters.</p>
+    </div>
+  }
+</div>

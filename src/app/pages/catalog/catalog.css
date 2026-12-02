@@ -1,0 +1,52 @@
+:host {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.hero {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+
+  p {
+    max-width: 36rem;
+    font-size: 1rem;
+    line-height: 1.6rem;
+  }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+app-search-box {
+  flex: 1 1 18rem;
+}
+
+.results {
+  color: var(--quaternary-contrast);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1.25rem;
+}
+
+.empty {
+  display: grid;
+  grid-column: 1 / -1;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 3rem 1rem;
+  border: 1px dashed var(--senary-contrast);
+  border-radius: 0.25rem;
+
+  .icon {
+    color: var(--quaternary-contrast);
+    font-size: 2.5rem;
+  }
+}

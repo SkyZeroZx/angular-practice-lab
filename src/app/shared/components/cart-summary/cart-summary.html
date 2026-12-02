@@ -1,0 +1,41 @@
+<aside class="card summary" aria-label="Cart">
+  <header class="summary-header">
+    <h2>Your cart</h2>
+    <span class="icon" aria-hidden="true">shopping_bag</span>
+  </header>
+
+  @if (lines().length > 0) {
+    <ul class="lines">
+      @for (line of lines(); track line.product.id) {
+        <li>
+          <span class="thumb" [appCategoryAccent]="line.product.category" aria-hidden="true">
+            <span class="icon">{{ line.product.icon }}</span>
+          </span>
+          <div class="line-text">
+            <h3>{{ line.product.name }}</h3>
+            <p>
+              {{ line.quantity }} × <span class="price">{{ line.product.price | currency }}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-icon"
+            [attr.aria-label]="'Remove ' + line.product.name"
+            (click)="removed.emit(line.product.id)"
+          >
+            <span class="icon" aria-hidden="true">close</span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    <hr class="divider" />
+
+    <p class="total">
+      <span>Total</span>
+      <span class="price">{{ total() | currency }}</span>
+    </p>
+  } @else {
+    <p>Your cart is empty. Add something from the catalog.</p>
+  }
+</aside>

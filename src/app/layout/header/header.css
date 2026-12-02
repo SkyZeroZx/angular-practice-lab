@@ -1,0 +1,45 @@
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: block;
+}
+
+.topbar {
+  border-bottom: 1px solid var(--senary-contrast);
+  background: color-mix(in srgb, var(--page-background) 85%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 4rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--primary-contrast);
+  font-family: var(--inter-tight-font);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02rem;
+
+  &:hover {
+    color: var(--primary-contrast);
+  }
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--red-to-pink-to-purple-horizontal-gradient);
+  color: var(--page-background);
+}

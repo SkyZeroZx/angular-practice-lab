@@ -1,0 +1,46 @@
+.product {
+  height: 100%;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--senary-contrast));
+  }
+}
+
+.cover {
+  display: grid;
+  place-items: center;
+  height: 9rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 16%, var(--page-background)),
+    color-mix(in srgb, var(--accent) 4%, var(--page-background))
+  );
+
+  .icon {
+    color: var(--accent);
+    font-size: 3.5rem;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.category {
+  --pill-accent: var(--accent);
+}
+
+.buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.price {
+  font-size: 1.125rem;
+}

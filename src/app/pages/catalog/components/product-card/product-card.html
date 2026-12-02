@@ -1,0 +1,41 @@
+<article class="card card-media product" [appCategoryAccent]="product().category">
+  <div class="cover">
+    <span class="icon" aria-hidden="true">{{ product().icon }}</span>
+  </div>
+
+  <div class="card-content">
+    @let status = stockStatus();
+
+    <div class="meta">
+      <span class="pill pill-small category">{{ product().category | titlecase }}</span>
+
+      @switch (status) {
+        @case ('out') {
+          <span class="pill pill-small pill-danger">Out of stock</span>
+        }
+        @case ('low') {
+          <span class="pill pill-small pill-warning">Only {{ product().stock }} left</span>
+        }
+        @default {
+          <span class="pill pill-small pill-success">In stock</span>
+        }
+      }
+    </div>
+
+    <h3>{{ product().name }}</h3>
+    <p>Released {{ product().releasedAt | date: 'MMM y' }}</p>
+
+    <div class="buy">
+      <span class="price">{{ product().price | currency }}</span>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="status === 'out'"
+        (click)="added.emit(product())"
+      >
+        <span class="icon" aria-hidden="true">add_shopping_cart</span>
+        Add
+      </button>
+    </div>
+  </div>
+</article>
