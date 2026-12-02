@@ -22,7 +22,9 @@
       }
     </div>
 
-    <h3>{{ product().name }}</h3>
+    <h3>
+      <a [routerLink]="['/products', product().id]">{{ product().name }}</a>
+    </h3>
     <p>Released {{ product().releasedAt | date: 'MMM y' }}</p>
 
     <div class="buy">

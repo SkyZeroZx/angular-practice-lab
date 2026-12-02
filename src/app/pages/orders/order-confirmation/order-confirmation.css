@@ -1,0 +1,42 @@
+.confirmation {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+  max-width: 36rem;
+  margin-inline: auto;
+  padding-top: 2rem;
+}
+
+.done {
+  color: var(--symbolic-green);
+  font-size: 3rem;
+  font-variation-settings: 'FILL' 1;
+}
+
+.receipt {
+  width: 100%;
+  gap: 1rem;
+
+  ul {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  color: var(--primary-contrast);
+  font-size: 1rem;
+  font-weight: 500;
+}

@@ -1,6 +1,5 @@
-<app-header [cartCount]="cartCount()" />
+<app-header />
 
-<main class="container layout">
-  <app-catalog (added)="addToCart($event)" />
-  <app-cart-summary [lines]="cart()" (removed)="removeFromCart($event)" />
+<main class="container page">
+  <router-outlet />
 </main>

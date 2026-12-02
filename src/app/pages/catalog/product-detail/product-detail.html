@@ -1,0 +1,41 @@
+<a class="pill back" routerLink="/products">
+  <span class="icon" aria-hidden="true">arrow_back</span>
+  All products
+</a>
+
+@if (product.isLoading()) {
+  <div class="loading-bar" role="status" aria-label="Loading product"></div>
+} @else if (product.error()) {
+  <div class="callout callout-critical" role="alert">
+    <h2>Product not found</h2>
+    <p>There is no product with id {{ id() }}, or the API is not running.</p>
+  </div>
+} @else if (product.hasValue()) {
+  @let item = product.value();
+
+  <article class="card card-media detail" [appCategoryAccent]="item.category">
+    <div class="cover">
+      <span class="icon" aria-hidden="true">{{ item.icon }}</span>
+    </div>
+
+    <div class="info">
+      <span class="pill category">{{ item.category | titlecase }}</span>
+      <h1>{{ item.name }}</h1>
+      <p class="description">{{ item.description }}</p>
+      <p>Released {{ item.releasedAt | date: 'longDate' }} · {{ item.stock }} in stock</p>
+
+      <div class="buy">
+        <span class="price">{{ item.price | currency }}</span>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="item.stock === 0"
+          (click)="cart.add(item)"
+        >
+          <span class="icon" aria-hidden="true">add_shopping_cart</span>
+          Add to cart
+        </button>
+      </div>
+    </div>
+  </article>
+}

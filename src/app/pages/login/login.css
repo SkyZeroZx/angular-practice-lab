@@ -1,0 +1,20 @@
+.login {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 26rem;
+  margin-inline: auto;
+  padding-top: 2rem;
+}
+
+.intro {
+  display: grid;
+  gap: 0.75rem;
+}
+
+form {
+  gap: 1.25rem;
+}
+
+button[type='submit'] {
+  align-self: start;
+}

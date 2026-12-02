@@ -1,0 +1,93 @@
+<div class="checkout">
+  <section class="panel">
+    <header class="intro">
+      <h1>Checkout</h1>
+      <p>We only need a few details to ship your order.</p>
+    </header>
+
+    @if (cart.count() === 0) {
+      <div class="callout">
+        <h3>Your cart is empty</h3>
+        <p>Add something from the catalog before you check out.</p>
+        <a class="btn btn-secondary" routerLink="/products">Back to the catalog</a>
+      </div>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="placeOrder()">
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input id="fullName" class="input" formControlName="fullName" autocomplete="name" />
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <p class="field-error">
+              <span class="icon" aria-hidden="true">error</span>
+              Enter at least 3 characters.
+            </p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            class="input"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+          />
+          @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+            <p class="field-error">
+              <span class="icon" aria-hidden="true">error</span>
+              Email is required.
+            </p>
+          } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
+            <p class="field-error">
+              <span class="icon" aria-hidden="true">error</span>
+              Enter a valid email.
+            </p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="address">Shipping address</label>
+          <input
+            id="address"
+            class="input"
+            formControlName="address"
+            autocomplete="street-address"
+          />
+          @if (form.controls.address.touched && form.controls.address.invalid) {
+            <p class="field-error">
+              <span class="icon" aria-hidden="true">error</span>
+              Address is required.
+            </p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="notes">Notes (optional)</label>
+          <textarea id="notes" class="input" formControlName="notes"></textarea>
+          <p class="hint" [class.over]="form.controls.notes.invalid">
+            {{ form.controls.notes.value.length }}/140
+          </p>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="callout callout-critical" role="alert">
+            <h3>The order was not placed</h3>
+            <p>{{ errorMessage() }}</p>
+          </div>
+        }
+
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="icon spin" aria-hidden="true">progress_activity</span>
+            Placing order
+          } @else {
+            Place order
+          }
+        </button>
+      </form>
+    }
+  </section>
+
+  <app-cart-summary [lines]="cart.items()" (removed)="cart.remove($event)" />
+</div>

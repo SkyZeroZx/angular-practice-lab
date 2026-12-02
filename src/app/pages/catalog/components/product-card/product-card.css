@@ -33,6 +33,14 @@
   --pill-accent: var(--accent);
 }
 
+h3 a {
+  color: var(--primary-contrast);
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
 .buy {
   display: flex;
   align-items: center;

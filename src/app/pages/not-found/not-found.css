@@ -1,0 +1,15 @@
+.not-found {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding-block: 4rem;
+  text-align: center;
+}
+
+.code {
+  font-family: var(--inter-tight-font);
+  font-size: 8rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.4rem;
+}

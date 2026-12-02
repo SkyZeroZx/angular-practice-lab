@@ -1,6 +1,6 @@
-# Lab 01 - Componentes, plantillas y signals - Teoría y ejemplos
+# Lab 02 - Servicios, rutas, HTTP, formularios y login - Teoría y ejemplos
 
-Esta sesión presenta la base de Angular para alguien que viene de backend. Al final hay un catálogo con búsqueda, filtros y un carrito, sin HTTP ni rutas. Los ejemplos salen del código de esta rama.
+Esta sesión convierte el catálogo del Lab 1 en una aplicación. El estado pasa a un servicio, aparecen las rutas, los datos vienen de una API y las órdenes se crean con un formulario. Para comprar hay que iniciar sesión. Los ejemplos salen del código de esta rama.
 
 ## Navegación
 
@@ -9,253 +9,322 @@ Esta sesión presenta la base de Angular para alguien que viene de backend. Al f
 
 ## Teoría Angular
 
-### Angular para alguien de backend
+### Servicios e inyección de dependencias
 
-Angular es un framework para aplicaciones que corren en el navegador. El servidor entrega un `index.html` casi vacío, el JavaScript y el CSS. Desde ahí la app pinta la interfaz y, en el Lab 2, le pide los datos en JSON al backend.
-
-Angular trae en un solo paquete lo que en backend suele venir de varias librerías: CLI, router, cliente HTTP, formularios, inyección de dependencias y testing. Todo se escribe en TypeScript.
-
-| Angular                   | Lo más parecido en backend                 |
-| ------------------------- | ------------------------------------------ |
-| Componente                | Controlador y vista juntos                 |
-| Plantilla                 | Una vista de Thymeleaf, Razor o Blade      |
-| Servicio con `@Service()` | `@Service` de Spring o provider de NestJS  |
-| `inject()`                | El contenedor de inyección del framework   |
-| Interceptor               | Middleware o filtro HTTP                   |
-| Guard                     | Filtro de seguridad sobre una ruta         |
-| `app.config.ts`           | Configuración de arranque de la aplicación |
-
-Servicios, interceptores y guards llegan en el Lab 2.
-
-### CLI y anatomía del proyecto
-
-El CLI crea, sirve, genera y compila el proyecto. En el lab se usan estos comandos:
-
-```bash
-npm start                                                  # ng serve en http://localhost:4200
-npx ng g c pages/catalog                                   # genera un componente
-npx ng g d shared/directives/category-accent --flat=false  # genera una directiva en su carpeta
-npm run build                                              # compila a dist/
-```
-
-La app arranca en `main.ts`. `bootstrapApplication` recibe el componente raíz y la configuración:
+Un servicio es una clase con `@Service()`. Angular crea una sola instancia para toda la app y se la entrega a quien la pida con `inject()`. Es la misma idea que un `@Service` de Spring o un provider de NestJS.
 
 ```ts
-bootstrapApplication(App, appConfig).catch((err) => console.error(err));
+@Service()
+export class CartStore {
+  private readonly lines = signal<CartLine[]>([]);
+
+  readonly items = this.lines.asReadonly();
+  readonly count = computed(() => this.lines().reduce((count, line) => count + line.quantity, 0));
+
+  remove(productId: number) {
+    this.lines.update((lines) => lines.filter((line) => line.product.id !== productId));
+  }
+
+  clear() {
+    this.lines.set([]);
+  }
+}
 ```
-
-`app.config.ts` junta los providers de toda la app. Ya trae `provideRouter` con una lista vacía de rutas, que se llena en el Lab 2. `app.ts` es el componente raíz y `angular.json` guarda cómo se compila y se sirve el proyecto.
-
-En este repo el CLI no genera archivos `.spec.ts`. Se desactivó en `angular.json` porque el testing queda fuera de los labs.
-
-### Estructura de carpetas
-
-`src/app` usa la estructura clásica de cuatro carpetas:
-
-- `core/`: lo que usa toda la app, con una carpeta por tipo de archivo. En este lab están `core/interface`, con los tipos en archivos `*.types.ts`, y `core/constant`, con los productos de ejemplo. En el Lab 2 se suman `services`, `guards` e `interceptors`.
-- `layout/`: el marco de la app. Por ahora es solo el header.
-- `pages/`: una carpeta por pantalla. Los componentes que solo usa esa pantalla van en su carpeta `components/`, como `pages/catalog/components/product-card`.
-- `shared/`: componentes y directivas que se usan en más de un lugar, en `shared/components` y `shared/directives`.
-
-Al final de este lab queda así:
-
-```text
-src/app/
-├─ core/
-│  ├─ constant/
-│  │  └─ products.constant.ts
-│  └─ interface/
-│     ├─ cart.types.ts
-│     ├─ index.ts
-│     └─ product.types.ts
-├─ layout/
-│  └─ header/
-├─ pages/
-│  └─ catalog/
-│     └─ components/
-│        ├─ product-card/
-│        └─ search-box/
-└─ shared/
-   ├─ components/
-   │  └─ cart-summary/
-   └─ directives/
-      └─ category-accent/
-```
-
-Cada componente vive en su carpeta con su `.ts`, su `.html` y su `.css`. Los nombres son los que genera el CLI de Angular 22, sin sufijos como `.component`. La carpeta va en el nombre que recibe el CLI, por ejemplo `npx ng g c pages/catalog/components/product-card`.
-
-`core/interface/index.ts` reexporta todos los tipos, así se importan desde un solo lugar. `tsconfig.json` define los alias `@core/*` y `@shared/*`, y con ellos los imports no dependen de cuántos `../` hay:
 
 ```ts
-import { Product } from '@core/interface';
-import { CategoryAccent } from '@shared/directives/category-accent/category-accent';
+export class Header {
+  protected readonly cart = inject(CartStore);
+}
 ```
 
-Si una pieza de `pages` empieza a usarse en otra pantalla, se mueve a `shared`.
+Los servicios viven en `core/services`, con una carpeta por dominio: `cart`, `orders` y `auth`. El signal es privado y afuera solo se ve su versión de solo lectura, así que cualquier cambio pasa por los métodos del servicio. El header, el catálogo, el detalle y el checkout leen el mismo `CartStore`, y todos se actualizan cuando cambia.
 
-### Componentes
+`@Service()` llegó en Angular 22. En proyectos anteriores van a ver `@Injectable({ providedIn: 'root' })`, que hace lo mismo. `inject()` se llama en la declaración de los campos o en el constructor, que es cuando Angular construye la clase.
 
-Un componente es una clase con el decorador `@Component`. El decorador dice con qué etiqueta se usa (`selector`), dónde están su plantilla y sus estilos, y qué otros componentes usa (`imports`).
+### Rutas
+
+Las rutas se declaran en `app.routes.ts` y se registran con `provideRouter` en `app.config.ts`. El router pinta el componente de la ruta activa dentro de `<router-outlet />`.
 
 Ejemplo mínimo:
 
 ```ts
-@Component({
-  imports: [CartSummary, Catalog, Header],
-  selector: 'app-root',
-  styleUrl: './app.css',
-  templateUrl: './app.html',
-})
-export class App {}
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'products' },
+  {
+    path: 'products',
+    title: 'Products · Gear Shop',
+    loadComponent: () => import('./pages/catalog/catalog').then((m) => m.Catalog),
+  },
+  {
+    path: 'checkout',
+    title: 'Checkout · Gear Shop',
+    canActivate: [authGuard, cartNotEmptyGuard],
+    loadComponent: () => import('./pages/checkout/checkout').then((m) => m.Checkout),
+  },
+  {
+    path: '**',
+    loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),
+  },
+];
 ```
 
-Para usar un componente dentro de otro se agrega a `imports` y se escribe su selector en la plantilla, por ejemplo `<app-catalog />`. Los estilos de un componente solo aplican a su propia plantilla. Los estilos globales del lab están en `src/styles.css`.
+Gana la primera ruta que coincide, por eso `**` va al final. `title` cambia el título de la pestaña. `loadComponent` separa cada página en su propio archivo JavaScript, que el navegador descarga recién cuando se navega a esa ruta. `npm run build` los lista como lazy chunks.
 
-### Plantillas
-
-La plantilla es HTML con sintaxis de Angular. Las expresiones usan las propiedades y métodos de la clase del componente.
+Para navegar desde la plantilla se usa `routerLink`. `routerLinkActive` agrega una clase mientras la ruta está activa:
 
 ```html
-<h3>{{ product().name }}</h3>
-<button [disabled]="status === 'out'" (click)="added.emit(product())">Add</button>
+<a routerLink="/products" routerLinkActive="active">Products</a>
+<a [routerLink]="['/products', product().id]">{{ product().name }}</a>
 ```
 
-- `{{ }}` interpola texto.
-- `[propiedad]` enlaza una propiedad del DOM. También existen `[class.x]`, `[style.x]` y `[attr.x]`.
-- `(evento)` escucha un evento del DOM.
+Desde código se navega con el servicio `Router`:
 
-El control de flujo se escribe en la plantilla:
+```ts
+this.router.navigate(['/orders', order.id]);
+```
 
-```html
-@for (product of visibleProducts(); track product.id) {
-<app-product-card [product]="product" />
-} @empty {
-<p>No products match your filters.</p>
+### Parámetros de ruta como inputs
+
+Con `withComponentInputBinding()` el router pasa los parámetros de la URL a los inputs del componente que tengan el mismo nombre.
+
+```ts
+provideRouter(routes, withComponentInputBinding());
+```
+
+```ts
+export class ProductDetail {
+  readonly id = input.required<string>();
+
+  protected readonly product = httpResource<Product>(() => `/api/products/${this.id()}`);
 }
 ```
 
-`track` le dice a Angular cómo identificar cada elemento, así no vuelve a crear el DOM de toda la lista cuando algo cambia. Es obligatorio. `@empty` se muestra cuando la lista está vacía.
+En `/products/3`, `id()` vale `'3'`. Los parámetros de la URL siempre llegan como texto. Con los query params pasa lo mismo, y en `/login?returnUrl=%2Fcheckout` el input `returnUrl` de `Login` vale `'/checkout'`.
+
+### HTTP
+
+Desde Angular 21, `HttpClient` se puede inyectar sin configurar nada, y desde Angular 22 usa `fetch` en lugar de `XMLHttpRequest`. `provideHttpClient` solo hace falta para agregar funcionalidades, como los interceptores.
+
+Para leer datos, `httpResource` hace la petición y expone el resultado como signals:
+
+```ts
+protected readonly products = httpResource<Product[]>(() => '/api/products');
+```
 
 ```html
-@let status = stockStatus(); @switch (status) { @case ('out') {
-<span class="pill pill-danger">Out of stock</span>
-} @case ('low') {
-<span class="pill pill-warning">Only {{ product().stock }} left</span>
-} @default {
-<span class="pill pill-success">In stock</span>
-} }
+@if (products.isLoading()) {
+<div class="loading-bar"></div>
+} @else if (products.error()) {
+<button (click)="products.reload()">Try again</button>
+} @else if (products.hasValue()) {
+<p>{{ products.value().length }} products</p>
+}
 ```
 
-`@let` guarda el resultado de una expresión para usarlo varias veces en la plantilla. `@if`, `@else if` y `@else` funcionan como en TypeScript.
+La petición sale apenas se crea el componente. Si la función lee un signal, como `this.id()` en el detalle, `httpResource` vuelve a pedir los datos cuando ese signal cambia y cancela la petición anterior. Leer `value()` cuando hubo un error lanza una excepción, por eso antes se pregunta con `hasValue()`.
 
-La plantilla no debería filtrar ni ordenar listas, porque esa expresión se vuelve a evaluar en cada detección de cambios. Para eso está `computed`.
-
-### Signals
-
-Un signal es un valor que avisa cuando cambia. Se lee llamándolo como función y se escribe con `set` o `update`.
+Para escribir se usa `HttpClient` dentro de un servicio:
 
 ```ts
-const query = signal('');
-query.set('key');
-query.update((value) => value.toUpperCase());
-console.log(query()); // 'KEY'
+@Service()
+export class OrdersApi {
+  private readonly http = inject(HttpClient);
+
+  create(order: NewOrder) {
+    return this.http.post<Order>('/api/orders', order);
+  }
+}
 ```
 
-`computed` deriva un valor de otros signals. Solo se recalcula cuando cambia algo que leyó y mientras tanto guarda el resultado.
+`HttpClient` devuelve un `Observable`, y la petición no sale hasta que alguien hace `subscribe`:
 
 ```ts
-protected readonly visibleProducts = computed(() => {
-  const query = this.query().trim().toLowerCase();
-  const category = this.category();
-
-  return this.products().filter(
-    (product) =>
-      (!category || product.category === category) && product.name.toLowerCase().includes(query),
-  );
+this.ordersApi.create({ customer: this.form.getRawValue(), items }).subscribe({
+  next: (order) => this.router.navigate(['/orders', order.id]),
+  error: (error: HttpErrorResponse) => this.errorMessage.set(error.error?.message),
 });
 ```
 
-Las apps nuevas de Angular 22 no usan zone.js, y todos los componentes son `OnPush` por defecto. Angular repinta un componente cuando cambia un signal que su plantilla lee, cuando ocurre un evento de su plantilla o cuando recibe un input nuevo. Por eso el estado de la interfaz vive en signals.
+El tipo de `post<Order>` no se valida en tiempo de ejecución. Solo le dice a TypeScript qué esperar, y si la API responde otra cosa el compilador no se entera.
 
-Si el estado es una lista o un objeto, la función que recibe `update` devuelve una copia nueva en lugar de modificar la existente:
+### Proxy de desarrollo y CORS
 
-```ts
-this.cart.update((lines) => [...lines, { product, quantity: 1 }]);
-```
+La app corre en `http://localhost:4200` y la API en `http://localhost:4300`. Son orígenes distintos, así que el navegador bloquea la llamada si la API no responde con cabeceras CORS. La API del lab no llama a `enableCors()` a propósito.
 
-`effect` también existe. Sirve para efectos secundarios como logging o integrar una librería externa, y casi nunca hace falta para mostrar datos. En este lab no se usa.
+En desarrollo el servidor de Angular hace de proxy. La app llama a `/api/products` en su mismo origen y el servidor reenvía la petición a la API:
 
-### Inputs, outputs y model
-
-Los datos bajan del padre al hijo con `input()` y los eventos suben con `output()`.
-
-```ts
-export class ProductCard {
-  readonly product = input.required<Product>();
-  readonly added = output<Product>();
+```json
+{
+  "/api/**": {
+    "target": "http://localhost:4300",
+    "secure": false
+  }
 }
 ```
 
-```html
-<app-product-card [product]="product" (added)="added.emit($event)" />
-```
-
-Dentro del hijo, un input es un signal de solo lectura, así que se puede usar en un `computed`. `input.required` obliga al padre a pasar el valor y el compilador lo verifica.
-
-`model()` es un input que el hijo también puede escribir. El padre lo enlaza en las dos direcciones con `[( )]`:
-
-```ts
-export class SearchBox {
-  readonly query = model('');
+```json
+"serve": {
+  "builder": "@angular/build:dev-server",
+  "options": {
+    "proxyConfig": "src/proxy.conf.json"
+  }
 }
 ```
 
-```html
-<app-search-box [(query)]="query" />
-```
+El proxy solo existe en `ng serve`. En producción lo normal es servir la app y la API bajo el mismo dominio, o configurar CORS en el backend. Después de cambiar `proxy.conf.json` hay que reiniciar `npm start`.
 
-En Gear Shop el carrito vive en `App`, el padre común del header, el catálogo y el resumen. El catálogo emite `added` y `App` actualiza su signal. El header recibe el contador y el resumen recibe las líneas, los dos por input. En el Lab 2 ese estado pasa a un servicio.
+### Formularios reactivos
 
-### Directivas
+Angular tiene tres APIs de formularios: template-driven, reactivos y Signal Forms. Signal Forms es la recomendada para apps nuevas, pero recién es estable desde Angular 22. En Angular 21 era experimental. Por eso este lab usa formularios reactivos, que es lo que van a encontrar en la mayoría de proyectos existentes. En Signal Forms los validadores, los estados y el envío siguen la misma lógica.
 
-Una directiva agrega comportamiento a un elemento que ya existe. A diferencia de un componente, no tiene plantilla. `@if` y `@for` reemplazaron a `*ngIf` y `*ngFor`, así que hoy lo más común es escribir directivas de atributo.
-
-`CategoryAccent` recibe una categoría y deja su color en el elemento como variable CSS:
+El formulario se define en la clase:
 
 ```ts
-@Directive({
-  selector: '[appCategoryAccent]',
-  host: {
-    '[style.--accent]': 'accent()',
-  },
-})
-export class CategoryAccent {
-  readonly category = input.required<Category>({ alias: 'appCategoryAccent' });
+private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly accent = computed(() => ACCENTS[this.category()]);
+protected readonly form = this.fb.group({
+  fullName: ['', [Validators.required, Validators.minLength(3)]],
+  email: ['', [Validators.required, Validators.email]],
+  address: ['', Validators.required],
+  notes: ['', Validators.maxLength(140)],
+});
+```
+
+Y se enlaza en la plantilla:
+
+```html
+<form [formGroup]="form" (ngSubmit)="placeOrder()">
+  <input id="email" class="input" type="email" formControlName="email" />
+  @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+  <p class="field-error">Enter a valid email.</p>
+  }
+  <button type="submit">Place order</button>
+</form>
+```
+
+Cada control sabe su valor, si es válido y si el usuario ya lo tocó. Angular también agrega las clases `ng-touched`, `ng-invalid` y `ng-dirty` al input, y `src/styles.css` las usa para pintar el borde en rojo.
+
+`NonNullableFormBuilder` hace que `reset()` vuelva al valor inicial en lugar de `null`, y que `getRawValue()` tenga el tipo exacto del modelo. Al enviar, si el formulario es inválido se marca todo como tocado para que aparezcan los errores:
+
+```ts
+if (this.form.invalid) {
+  this.form.markAllAsTouched();
+  return;
 }
 ```
 
-```html
-<article class="card" [appCategoryAccent]="product().category">...</article>
+La validación del frontend no reemplaza a la del backend. La API repite las mismas reglas en `CreateOrderDto` con class-validator, revisa el stock y responde 400 o 409 con un mensaje que el checkout muestra.
+
+### Login
+
+El login de Gear Shop es mínimo. La API recibe email y contraseña, guarda un token en memoria y lo devuelve junto con el usuario. Los tipos `Credentials`, `Session` y `User` están en `core/interface/auth.types.ts`. La app guarda la respuesta en un servicio:
+
+```ts
+@Service()
+export class AuthStore {
+  private readonly http = inject(HttpClient);
+  private readonly session = signal<Session | null>(null);
+
+  readonly user = computed(() => this.session()?.user ?? null);
+  readonly token = computed(() => this.session()?.token ?? null);
+  readonly isLoggedIn = computed(() => this.session() !== null);
+
+  login(credentials: Credentials) {
+    return this.http
+      .post<Session>('/api/auth/login', credentials)
+      .pipe(tap((session) => this.session.set(session)));
+  }
+
+  logout() {
+    this.session.set(null);
+  }
+}
 ```
 
-`host` enlaza propiedades, clases, estilos y eventos del elemento donde se aplica la directiva. Reemplaza a `@HostBinding` y `@HostListener`. El `alias` permite pasar el valor con el mismo nombre del selector. La misma directiva pinta la card del catálogo y la miniatura del carrito, por eso vive en `shared/`.
+`tap` guarda la sesión cuando llega la respuesta y deja pasar el valor sin cambios. El componente `Login` es otro formulario reactivo. Al enviarlo llama a `login()` y navega a la URL que pidió el guard:
 
-### Pipes
-
-Un pipe transforma un valor dentro de la plantilla. Se agrega a `imports` del componente que lo usa.
-
-```html
-<span class="price">{{ product().price | currency }}</span>
-<p>Released {{ product().releasedAt | date: 'MMM y' }}</p>
-<span>{{ product().category | titlecase }}</span>
+```ts
+this.auth.login(this.form.getRawValue()).subscribe({
+  next: () => this.router.navigateByUrl(this.returnUrl() ?? '/products'),
+  error: (error: HttpErrorResponse) => this.errorMessage.set(error.error?.message),
+});
 ```
 
-`currency` usa USD si no se le pasa una moneda, y `currency: 'EUR'` mostraría euros. `json` sirve para depurar un objeto en la plantilla:
+La sesión vive en memoria, igual que el carrito, así que al recargar la página hay que volver a entrar. Guardarla en `sessionStorage` lo evita, pero cualquier script que corra en la página puede leerla. Por eso muchas apps prefieren una cookie `HttpOnly` que pone el backend.
 
-```html
-<pre>{{ cart() | json }}</pre>
+Del lado de la API, `AuthGuard` de NestJS lee la cabecera `Authorization`, busca el token y deja el usuario en la petición. `OrdersController` usa ese guard, así que crear o leer una orden sin token responde 401.
+
+### Interceptores
+
+Un interceptor es una función que ve pasar cada petición y cada respuesta de `HttpClient`. En backend sería un middleware o un filtro HTTP. Los interceptores viven en `core/interceptors`. Gear Shop usa uno para mandar el token:
+
+```ts
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const auth = inject(AuthStore);
+  const router = inject(Router);
+
+  const token = req.url.startsWith('/api/') ? auth.token() : null;
+  const request = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+
+  return next(request).pipe(
+    catchError((error: HttpErrorResponse) => {
+      if (error.status === 401 && token) {
+        auth.logout();
+        router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
+      }
+      return throwError(() => error);
+    }),
+  );
+};
 ```
 
-`currency`, `date` y `titlecase` son puros. Angular solo los vuelve a ejecutar cuando cambia el valor de entrada.
+```ts
+provideHttpClient(withInterceptors([authInterceptor]));
+```
+
+La petición es inmutable, así que se clona con el cambio. `next` la pasa al siguiente interceptor o al servidor. El token solo se agrega a las llamadas a `/api/`, así no viaja a otro dominio.
+
+`catchError` ve las respuestas con error. Un 401 con token significa que la API ya no lo reconoce, por ejemplo porque se reinició y perdió sus sesiones. En ese caso el interceptor cierra la sesión y vuelve al login. `httpResource` también pasa por los interceptores porque usa `HttpClient` por debajo.
+
+### Guards
+
+Un guard decide si se puede entrar a una ruta. Devuelve `true`, `false` o la URL a la que hay que redirigir. Los dos guards de Gear Shop viven en `core/guards`.
+
+```ts
+export const authGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthStore);
+  const router = inject(Router);
+
+  return auth.isLoggedIn()
+    ? true
+    : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+};
+```
+
+`state.url` es la URL a la que se quería entrar. El guard la manda como `returnUrl` y el login vuelve ahí al terminar.
+
+Una ruta puede tener varios guards. Si más de uno redirige, gana el primero del arreglo:
+
+```ts
+{ path: 'checkout', canActivate: [authGuard, cartNotEmptyGuard], loadComponent: ... }
+```
+
+`cartNotEmptyGuard` manda a `/products` si el carrito está vacío:
+
+```ts
+export const cartNotEmptyGuard: CanActivateFn = () => {
+  const cart = inject(CartStore);
+  const router = inject(Router);
+
+  return cart.count() > 0 ? true : router.parseUrl('/products');
+};
+```
+
+Un guard controla la navegación. No protege datos, porque todo el código del frontend llega al navegador y se puede saltar. La autorización se valida en el backend, y por eso la API rechaza `POST /api/orders` sin token aunque alguien se salte `authGuard`.
+
+### Siguientes pasos
+
+- Signal Forms, estable desde Angular 22: https://angular.dev/essentials/signal-forms
+- Testing con Vitest: https://angular.dev/guide/testing
+- `@defer` para cargar partes de una página: https://angular.dev/guide/templates/defer
+- SSR y prerender: https://angular.dev/guide/ssr

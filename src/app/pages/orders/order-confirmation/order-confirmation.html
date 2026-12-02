@@ -1,0 +1,40 @@
+@if (order.isLoading()) {
+  <div class="loading-bar" role="status" aria-label="Loading order"></div>
+} @else if (order.error()) {
+  <div class="callout callout-critical" role="alert">
+    <h2>Order not found</h2>
+    <p>The API keeps orders in memory, so they are gone after a restart.</p>
+    <a class="btn btn-secondary" routerLink="/products">Back to the catalog</a>
+  </div>
+} @else if (order.hasValue()) {
+  @let placed = order.value();
+
+  <section class="confirmation">
+    <span class="icon done" aria-hidden="true">check_circle</span>
+    <h1>
+      Thanks, <span class="gradient-text">{{ placed.customer.fullName }}</span>
+    </h1>
+    <p>
+      Order <span class="price">#{{ placed.id }}</span> was placed on
+      {{ placed.createdAt | date: 'medium' }} and ships to {{ placed.customer.address }}.
+    </p>
+
+    <div class="card receipt">
+      <ul>
+        @for (line of placed.lines; track line.productId) {
+          <li>
+            <span>{{ line.quantity }} × {{ line.name }}</span>
+            <span class="price">{{ line.price * line.quantity | currency }}</span>
+          </li>
+        }
+      </ul>
+      <hr class="divider" />
+      <p class="total">
+        <span>Total</span>
+        <span class="price">{{ placed.total | currency }}</span>
+      </p>
+    </div>
+
+    <a class="btn btn-primary" routerLink="/products">Keep shopping</a>
+  </section>
+}

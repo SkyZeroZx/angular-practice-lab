@@ -1,0 +1,72 @@
+:host {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.cover {
+  display: grid;
+  place-items: center;
+  min-height: 22rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 18%, var(--page-background)),
+    color-mix(in srgb, var(--accent) 4%, var(--page-background))
+  );
+
+  .icon {
+    color: var(--accent);
+    font-size: 8rem;
+  }
+}
+
+.info {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  padding: 2.5rem;
+  border-inline-start: 1px solid var(--senary-contrast);
+}
+
+.category {
+  --pill-accent: var(--accent);
+}
+
+.description {
+  color: var(--secondary-contrast);
+  font-size: 1rem;
+  line-height: 1.6rem;
+}
+
+.buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.price {
+  font-size: 1.75rem;
+}
+
+@media (max-width: 760px) {
+  .detail {
+    grid-template-columns: 1fr;
+  }
+
+  .cover {
+    min-height: 12rem;
+  }
+
+  .info {
+    padding: 1.5rem;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--senary-contrast);
+  }
+}

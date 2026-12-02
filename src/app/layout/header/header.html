@@ -1,13 +1,36 @@
 <header class="topbar">
   <div class="container topbar-inner">
-    <a class="brand" href="/">
+    <a class="brand" routerLink="/" aria-label="Gear Shop">
       <span class="brand-mark" aria-hidden="true"><span class="icon">storefront</span></span>
-      Gear Shop
+      <span class="brand-name">Gear Shop</span>
     </a>
+
+    <nav class="nav" aria-label="Main">
+      <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">Products</a>
+      <a routerLink="/checkout" routerLinkActive="active" ariaCurrentWhenActive="page">Checkout</a>
+    </nav>
 
     <span class="pill" aria-live="polite">
       <span class="icon" aria-hidden="true">shopping_bag</span>
-      {{ cartCount() }} {{ cartCount() === 1 ? 'item' : 'items' }}
+      {{ cart.count() }}
+      <span class="label">{{ cart.count() === 1 ? 'item' : 'items' }}</span>
     </span>
+
+    @if (auth.user(); as user) {
+      <div class="session">
+        <span class="user-name">
+          <span class="icon" aria-hidden="true">person</span>
+          {{ user.name }}
+        </span>
+        <button type="button" class="btn-icon" aria-label="Log out" (click)="logOut()">
+          <span class="icon" aria-hidden="true">logout</span>
+        </button>
+      </div>
+    } @else {
+      <a class="pill" routerLink="/login">
+        <span class="icon" aria-hidden="true">login</span>
+        <span class="label">Log in</span>
+      </a>
+    }
   </div>
 </header>
